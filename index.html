@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en-PH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PHP count</title>
+<style>
+  :root {
+    --bg: #efece4;
+    --surface: #f7f6f2;
+    --ink: #1c1915;
+    --muted: #6f6860;
+    --line: #ddd6cb;
+    --green: #143d32;
+    --green-soft: #e5f0ea;
+    --danger: #8f2d2d;
+    --danger-soft: #f8e8e4;
+    --shadow: 0 1px 0 rgba(28, 25, 21, 0.04);
+    font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+  button, input { font: inherit; color: inherit; }
+  button {
+    touch-action: manipulation;
+    cursor: pointer;
+  }
+  .app {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 28px 20px 48px;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 8px;
+  }
+  .eyebrow {
+    margin: 0;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 650;
+  }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .ghost, .danger {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    border-radius: 8px;
+    padding: 8px 12px;
+    min-height: 40px;
+  }
+  .ghost:hover, .danger:hover { background: #fff; }
+  .danger { color: var(--danger); }
+  .danger.armed { background: var(--danger); color: #fff; border-color: var(--danger); }
+  .total {
+    margin: 0;
+    font-size: clamp(3.2rem, 9vw, 5.4rem);
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    color: var(--green);
+  }
+  .meta {
+    margin: 10px 0 0;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .status {
+    min-height: 1.4em;
+    margin: 8px 0 0;
+    font-weight: 600;
+  }
+  .how {
+    margin: 14px 0 22px;
+    color: var(--muted);
+    max-width: 62ch;
+    line-height: 1.45;
+  }
+  kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.7rem;
+    height: 1.7rem;
+    padding: 0 6px;
+    border: 1px solid #cfc6ba;
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    background: #fff;
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+  .pending {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .pending strong {
+    font-size: 2rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+  }
+  .pending .mode { font-weight: 700; }
+  .pending .mode.sub { color: var(--danger); }
+  h2 {
+    margin: 22px 0 8px;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .row.addend .add { background: var(--green-soft); }
+  .row.selected .add { box-shadow: inset 0 0 0 2px var(--green); }
+  .row.pulse .add { animation: pulse 180ms ease-out; }
+  .row.reject .add { animation: reject 180ms ease-out; }
+  @keyframes pulse { from { background: #d5eadf; } }
+  @keyframes reject { from { background: var(--danger-soft); } }
+  @media (prefers-reduced-motion: reduce) {
+    .row.pulse .add, .row.reject .add { animation: none; }
+  }
+  .add, .sub {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+  }
+  .add {
+    display: grid;
+    grid-template-columns: auto auto 1fr auto;
+    align-items: center;
+    gap: 14px;
+    text-align: left;
+    min-height: 64px;
+    padding: 8px 14px 8px 10px;
+    border-left: 6px solid var(--tick, var(--line));
+  }
+  .add:hover { background: #fff; }
+  .name { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.03em; white-space: nowrap; }
+  .count {
+    justify-self: end;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    font-size: 1.05rem;
+    white-space: nowrap;
+  }
+  .amt {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    font-size: 1.15rem;
+    min-width: 7.5rem;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .sub {
+    width: 64px;
+    font-size: 1.6rem;
+    line-height: 1;
+  }
+  .digits, #subtoggle { display: none; }
+  @media (max-width: 700px), (max-height: 520px) {
+    html, body {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+    body { height: 100svh; }
+    .app {
+      height: 100%;
+      max-width: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding:
+        max(6px, env(safe-area-inset-top))
+        max(8px, env(safe-area-inset-right))
+        max(6px, env(safe-area-inset-bottom))
+        max(8px, env(safe-area-inset-left));
+      overflow: hidden;
+    }
+    .eyebrow, .how, .pending, .digits, #subtoggle { display: none; }
+    .pending.has-qty { display: flex; margin: 0; }
+    header { margin: 0; align-items: center; }
+    .actions { flex-wrap: nowrap; }
+    .ghost, .danger {
+      min-height: 32px;
+      padding: 4px 7px;
+      font-size: 0.75rem;
+    }
+    .total { font-size: clamp(1.6rem, 11vw, 2.5rem); }
+    .meta, .status {
+      margin: 0;
+      font-size: 0.75rem;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .status { min-height: 0; }
+    .status:empty { display: none; }
+    .sheet {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto minmax(0, 1fr);
+      column-gap: 8px;
+      row-gap: 2px;
+    }
+    .sheet h2 {
+      display: block;
+      margin: 0;
+      font-size: 10px;
+    }
+    #notes { grid-column: 1; grid-row: 2; }
+    #coins { grid-column: 2; grid-row: 2; }
+    #notes, #coins {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-height: 0;
+    }
+    .row {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 46px;
+      gap: 0;
+      margin: 0;
+      min-height: 0;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .add, .row .sub {
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      min-height: 0;
+      height: 100%;
+    }
+    .add {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-areas: "name name" "count amt";
+      align-content: center;
+      gap: 0 6px;
+      padding: 4px 8px;
+      border-left: 4px solid var(--tick, var(--line));
+    }
+    .add kbd { display: none; }
+    .add .name { grid-area: name; font-size: clamp(0.95rem, 4vw, 1.15rem); }
+    .add .count { grid-area: count; justify-self: start; font-size: 0.72rem; }
+    .add .amt {
+      grid-area: amt;
+      min-width: 0;
+      text-align: right;
+      font-size: clamp(0.68rem, 3vw, 0.85rem);
+    }
+    .row .sub {
+      display: grid;
+      place-items: center;
+      width: auto;
+      border-left: 1px solid var(--line);
+      font-size: 1.5rem;
+    }
+  }
+  @media (max-height: 520px) and (orientation: landscape) {
+    .total { font-size: 1.4rem; }
+    .meta { display: none; }
+    #notes, #coins { gap: 4px; }
+    .add .name { font-size: 0.9rem; }
+  }
+  .sub:hover { background: var(--danger-soft); }
+  .add:focus-visible, .sub:focus-visible, .ghost:focus-visible, .danger:focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: 2px;
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <p class="eyebrow">Philippine peso</p>
+    <div class="actions">
+      <button class="ghost" id="mute" type="button" aria-pressed="false">Sound on</button>
+      <button class="ghost" id="undo" type="button">Undo</button>
+      <button class="ghost" id="copy" type="button">Copy</button>
+      <button class="danger" id="clear" type="button">Clear</button>
+    </div>
+  </header>
+  <p class="total" id="total">₱0.00</p>
+  <p class="meta" id="meta">Nothing counted yet</p>
+  <p class="status" id="status" aria-live="polite"></p>
+  <p class="how">Sort the cash into piles. Count a pile, type how many, then press that bill or coin’s letter. The letter alone adds one. Hold Shift to subtract. Ctrl+Z undoes.</p>
+  <div class="pending" id="pending" aria-live="off">
+    <button class="ghost" id="subtoggle" type="button" aria-pressed="false">Subtract</button>
+    <span id="mode" class="mode">Add</span>
+    <strong id="buffer">1</strong>
+    <span id="buffer-hint">next piece</span>
+  </div>
+  <div class="digits" id="digits" aria-label="How many">
+    <button type="button" data-digit="1">1</button>
+    <button type="button" data-digit="2">2</button>
+    <button type="button" data-digit="3">3</button>
+    <button type="button" data-digit="4">4</button>
+    <button type="button" data-digit="5">5</button>
+    <button type="button" data-digit="6">6</button>
+    <button type="button" data-digit="7">7</button>
+    <button type="button" data-digit="8">8</button>
+    <button type="button" data-digit="9">9</button>
+    <button type="button" data-digit="0">0</button>
+    <button type="button" id="backspace" aria-label="Delete last digit">Del</button>
+  </div>
+  <div class="sheet">
+    <h2>Bills</h2>
+    <div id="notes"></div>
+    <h2>Coins</h2>
+    <div id="coins"></div>
+  </div>
+  <p class="sr" id="copied" aria-live="polite"></p>
+</div>
+<script>
+const DENOMS = [
+  { id: "n20", group: "note", label: "₱20", cents: 2000, key: "KeyA", kbd: "A", tick: "#e8772e" },
+  { id: "n50", group: "note", label: "₱50", cents: 5000, key: "KeyS", kbd: "S", tick: "#c0392b" },
+  { id: "n100", group: "note", label: "₱100", cents: 10000, key: "KeyD", kbd: "D", tick: "#6d28d9" },
+  { id: "n200", group: "note", label: "₱200", cents: 20000, key: "KeyF", kbd: "F", tick: "#1f7a45" },
+  { id: "n500", group: "note", label: "₱500", cents: 50000, key: "KeyG", kbd: "G", tick: "#c9a227" },
+  { id: "n1000", group: "note", label: "₱1,000", cents: 100000, key: "KeyH", kbd: "H", tick: "#1d4e89" },
+  { id: "c25", group: "coin", label: "25¢", cents: 25, key: "KeyQ", kbd: "Q", tick: "#8a9096" },
+  { id: "c1", group: "coin", label: "₱1", cents: 100, key: "KeyW", kbd: "W", tick: "#8a9096" },
+  { id: "c5", group: "coin", label: "₱5", cents: 500, key: "KeyE", kbd: "E", tick: "#8a9096" },
+  { id: "c10", group: "coin", label: "₱10", cents: 1000, key: "KeyR", kbd: "R", tick: "#8a9096" },
+  { id: "c20", group: "coin", label: "₱20 coin", cents: 2000, key: "KeyT", kbd: "T", tick: "#b8860b" }
+];
+
+const byKey = Object.fromEntries(DENOMS.map((d) => [d.key, d]));
+const byId = Object.fromEntries(DENOMS.map((d) => [d.id, d]));
+const STORE = "php-counter-v1";
+
+const state = {
+  counts: {},
+  buffer: "",
+  selected: "n100",
+  undo: [],
+  shift: false,
+  subtractLock: false,
+  muted: false,
+  clearArmed: false
+};
+
+const els = {
+  total: document.getElementById("total"),
+  meta: document.getElementById("meta"),
+  status: document.getElementById("status"),
+  mode: document.getElementById("mode"),
+  buffer: document.getElementById("buffer"),
+  bufferHint: document.getElementById("buffer-hint"),
+  pending: document.getElementById("pending"),
+  subtoggle: document.getElementById("subtoggle"),
+  notes: document.getElementById("notes"),
+  coins: document.getElementById("coins"),
+  undo: document.getElementById("undo"),
+  copy: document.getElementById("copy"),
+  clear: document.getElementById("clear"),
+  mute: document.getElementById("mute"),
+  copied: document.getElementById("copied")
+};
+
+function formatCents(cents) {
+  const sign = cents < 0 ? "-" : "";
+  const abs = Math.abs(cents);
+  const pesos = Math.floor(abs / 100).toLocaleString("en-PH");
+  const rem = String(abs % 100).padStart(2, "0");
+  return sign + "₱" + pesos + "." + rem;
+}
+
+function pieceWord(n) {
+  return n === 1 ? "piece" : "pieces";
+}
+
+function totals() {
+  let cents = 0, notes = 0, coins = 0;
+  for (const d of DENOMS) {
+    const n = state.counts[d.id] || 0;
+    cents += n * d.cents;
+    if (d.group === "note") notes += n;
+    else coins += n;
+  }
+  return { cents, notes, coins };
+}
+
+function pendingQty() {
+  if (state.buffer === "") return 1;
+  const n = parseInt(state.buffer, 10);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function summaryText() {
+  const lines = ["PHP count"];
+  for (const d of DENOMS) {
+    const n = state.counts[d.id] || 0;
+    if (!n) continue;
+    lines.push(d.label + " × " + n + " = " + formatCents(n * d.cents));
+  }
+  lines.push("Total " + formatCents(totals().cents));
+  return lines.join("\n");
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (data && typeof data.counts === "object" && data.counts) state.counts = data.counts;
+    if (typeof data.muted === "boolean") state.muted = data.muted;
+    if (typeof data.selected === "string" && byId[data.selected]) state.selected = data.selected;
+  } catch (_) { /* keep empty */ }
+}
+
+function save() {
+  localStorage.setItem(STORE, JSON.stringify({
+    counts: state.counts,
+    muted: state.muted,
+    selected: state.selected
+  }));
+}
+
+let audioCtx;
+function tick(up) {
+  if (state.muted) return;
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return;
+  if (!audioCtx) audioCtx = new Ctx();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = "square";
+  o.frequency.value = up ? 920 : 440;
+  g.gain.value = 0.03;
+  o.connect(g);
+  g.connect(audioCtx.destination);
+  o.start();
+  o.stop(audioCtx.currentTime + 0.025);
+}
+
+function flash(id, kind) {
+  const row = document.querySelector('.row[data-id="' + id + '"]');
+  if (!row) return;
+  row.classList.remove("pulse", "reject");
+  void row.offsetWidth;
+  row.classList.add(kind);
+}
+
+function apply(id, delta) {
+  const d = byId[id];
+  const prev = state.counts[id] || 0;
+  if (delta === 0) {
+    state.buffer = "";
+    state.selected = id;
+    els.status.textContent = "Type how many " + d.label + " to add, or press " + d.kbd + " to add one.";
+    render();
+    return;
+  }
+  const next = prev + delta;
+  if (next < 0) {
+    flash(id, "reject");
+    els.status.textContent = "Nothing to subtract from " + d.label + ".";
+    return;
+  }
+  if (next === 0) delete state.counts[id];
+  else state.counts[id] = next;
+  state.undo.push({ id, delta });
+  if (state.undo.length > 80) state.undo.shift();
+  state.selected = id;
+  state.buffer = "";
+  state.clearArmed = false;
+  save();
+  const verb = delta > 0 ? "Added" : "Removed";
+  els.status.textContent = verb + " " + Math.abs(delta) + " × " + d.label + ". Total " + formatCents(totals().cents) + ".";
+  tick(delta > 0);
+  render();
+  flash(id, "pulse");
+}
+
+function undo() {
+  const step = state.undo.pop();
+  if (!step) {
+    els.status.textContent = "Nothing to undo.";
+    return;
+  }
+  if (step.snapshot) {
+    state.counts = step.snapshot;
+  } else {
+    const prev = state.counts[step.id] || 0;
+    const next = prev - step.delta;
+    if (next <= 0) delete state.counts[step.id];
+    else state.counts[step.id] = next;
+    state.selected = step.id;
+  }
+  state.clearArmed = false;
+  save();
+  els.status.textContent = "Undid the last change. Total " + formatCents(totals().cents) + ".";
+  render();
+}
+
+function clearAll() {
+  if (!state.clearArmed) {
+    state.clearArmed = true;
+    render();
+    return;
+  }
+  const snapshot = { ...state.counts };
+  const had = Object.keys(snapshot).length > 0;
+  state.counts = {};
+  state.buffer = "";
+  state.clearArmed = false;
+  if (had) state.undo.push({ snapshot });
+  save();
+  els.status.textContent = had ? "Cleared. Undo brings it back." : "Already empty.";
+  render();
+}
+
+function copySummary() {
+  const text = summaryText();
+  const mark = (ok) => {
+    const msg = ok ? "Breakdown copied." : "Copy failed. The breakdown is in the total on screen.";
+    els.copied.textContent = msg;
+    els.status.textContent = msg;
+  };
+  const fallback = () => {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (_) { ok = false; }
+    ta.remove();
+    mark(ok);
+  };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(() => mark(true)).catch(fallback);
+  } else {
+    fallback();
+  }
+}
+
+function onDigit(ch) {
+  if (state.buffer === "" && ch === "0") return;
+  if (state.buffer.length >= 5) return;
+  state.buffer += ch;
+  state.clearArmed = false;
+  render();
+}
+
+function onDenomKey(id, subtract) {
+  apply(id, (subtract ? -1 : 1) * pendingQty());
+}
+
+function render() {
+  const t = totals();
+  els.total.textContent = formatCents(t.cents);
+  document.title = "PHP " + formatCents(t.cents);
+  const parts = [];
+  if (t.notes) parts.push(t.notes + (t.notes === 1 ? " bill" : " bills"));
+  if (t.coins) parts.push(t.coins + (t.coins === 1 ? " coin" : " coins"));
+  els.meta.textContent = parts.length ? parts.join(", ") : "Nothing counted yet";
+
+  const qty = pendingQty();
+  const subtracting = state.shift || state.subtractLock;
+  els.pending.classList.toggle("sub", subtracting);
+  els.pending.classList.toggle("has-qty", state.buffer !== "");
+  els.mode.textContent = subtracting ? "Subtract" : "Add";
+  els.mode.classList.toggle("sub", subtracting);
+  els.buffer.textContent = String(qty);
+  els.bufferHint.textContent = state.buffer === "" ? "next " + pieceWord(qty) + " — type a number to add a whole pile" : "in this pile";
+
+  for (const d of DENOMS) {
+    const n = state.counts[d.id] || 0;
+    const row = document.querySelector('.row[data-id="' + d.id + '"]');
+    row.classList.toggle("selected", state.selected === d.id);
+    row.querySelector(".count").textContent = n ? "× " + n.toLocaleString("en-PH") : "× 0";
+    row.querySelector(".amt").textContent = formatCents(n * d.cents);
+    const sub = row.querySelector(".sub");
+    sub.setAttribute("aria-label", "Subtract " + qty + " " + d.label);
+    row.querySelector(".add").setAttribute("aria-label", (subtracting ? "Subtract " : "Add ") + qty + " " + d.label + ". Key " + d.kbd);
+  }
+
+  els.undo.disabled = state.undo.length === 0;
+  els.mute.textContent = state.muted ? "Sound off" : "Sound on";
+  els.mute.setAttribute("aria-pressed", String(!state.muted));
+  els.clear.textContent = state.clearArmed ? "Confirm clear" : "Clear";
+  els.clear.classList.toggle("armed", state.clearArmed);
+  els.subtoggle.textContent = state.subtractLock ? "Subtracting" : "Subtract";
+  els.subtoggle.setAttribute("aria-pressed", String(state.subtractLock));
+}
+
+function buildRows() {
+  for (const d of DENOMS) {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.dataset.id = d.id;
+    row.innerHTML =
+      '<button class="add" type="button">' +
+        "<kbd>" + d.kbd + "</kbd>" +
+        '<span class="name">' + d.label + "</span>" +
+        '<span class="count">× 0</span>' +
+        '<span class="amt">₱0.00</span>' +
+      "</button>" +
+      '<button class="sub" type="button" aria-label="Subtract">−</button>';
+    row.querySelector(".add").style.setProperty("--tick", d.tick);
+    row.querySelector(".add").addEventListener("click", () => onDenomKey(d.id, state.shift || state.subtractLock));
+    row.querySelector(".sub").addEventListener("click", () => onDenomKey(d.id, true));
+    (d.group === "note" ? els.notes : els.coins).appendChild(row);
+  }
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.repeat && e.code.startsWith("Key")) return;
+  if ((e.ctrlKey || e.metaKey) && e.code === "KeyZ") {
+    e.preventDefault();
+    undo();
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.code === "KeyC") {
+    e.preventDefault();
+    copySummary();
+    return;
+  }
+  if (e.code === "ShiftLeft" || e.code === "ShiftRight") {
+    state.shift = true;
+    render();
+    return;
+  }
+  if (e.code.startsWith("Digit") || e.code.startsWith("Numpad")) {
+    const ch = e.code.replace("Digit", "").replace("Numpad", "");
+    if (/^\d$/.test(ch)) {
+      e.preventDefault();
+      if (!e.repeat) onDigit(ch);
+      return;
+    }
+  }
+  if (e.code === "Backspace") {
+    e.preventDefault();
+    state.buffer = state.buffer.slice(0, -1);
+    render();
+    return;
+  }
+  if (e.code === "Escape") {
+    state.buffer = "";
+    state.clearArmed = false;
+    render();
+    return;
+  }
+  if (e.code === "Enter" || e.code === "NumpadEnter") {
+    e.preventDefault();
+    onDenomKey(state.selected, e.shiftKey);
+    return;
+  }
+  const denom = byKey[e.code];
+  if (denom && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    onDenomKey(denom.id, e.shiftKey);
+  }
+});
+
+document.addEventListener("keyup", (e) => {
+  if (e.code === "ShiftLeft" || e.code === "ShiftRight") {
+    state.shift = e.shiftKey;
+    render();
+  }
+});
+
+window.addEventListener("blur", () => {
+  if (!state.shift) return;
+  state.shift = false;
+  render();
+});
+
+els.undo.addEventListener("click", undo);
+els.copy.addEventListener("click", copySummary);
+els.clear.addEventListener("click", clearAll);
+els.mute.addEventListener("click", () => {
+  state.muted = !state.muted;
+  save();
+  render();
+});
+els.subtoggle.addEventListener("click", () => {
+  state.subtractLock = !state.subtractLock;
+  render();
+});
+document.getElementById("digits").addEventListener("click", (e) => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  if (btn.dataset.digit) onDigit(btn.dataset.digit);
+  else {
+    state.buffer = state.buffer.slice(0, -1);
+    state.clearArmed = false;
+    render();
+  }
+});
+
+buildRows();
+load();
+render();
+</script>
+</body>
+</html>
